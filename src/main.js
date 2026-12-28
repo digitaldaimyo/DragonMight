@@ -2,6 +2,7 @@ import './style.css';
 import {REALMS,ROOST,WORLD_LIMIT,newWorld,advance,summary,faction,relation,currentWars,meet,diplomacy,ACTIONS,damageArmy,damageSettlement,roar,posture,distance} from './sim.js';
 import {createScene,height,surfaceHeight} from './world.js';
 import {createInput} from './input.js';
+import {createFlight,restoreFlight,stepFlight,aimPose,rayPoint,groundRange,chooseAimTarget} from './flight.js';
 
 const $=id=>document.getElementById(id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),SAVE='dragonmight-save-v1',DAY_SECONDS=20;
 const canvas=$('world');let view;
@@ -9,26 +10,40 @@ try{view=createScene(canvas);}catch(error){$('start').classList.add('hidden');$(
 const input=createInput(canvas);
 let state=newWorld(),player=initialPlayer(),active=false,paused=false,panel=null,speed=1,now=performance.now(),hudTimer=0,saveTimer=0,fireTimer=0,roarCooldown=0,alertTimer=null,lastEvent='',courtId=null,reply='';
 const realm=id=>REALMS.find(r=>r.id===id);
-function initialPlayer(){return{x:0,z:-395,y:height(0,-395)+33,yaw:0,pitch:-.12,bank:0,flying:true,landing:false,speed:0};}
+function initialPlayer(){return createFlight(0,-395,height(0,-395)+33);}
 function readSave(){try{const s=JSON.parse(localStorage.getItem(SAVE));return s?.state?.version===1&&s?.player&&Number.isFinite(s.state.time)&&Number.isFinite(s.player.x)?s:null;}catch{return null;}}
 const initialSave=readSave();if(initialSave)$('continue').hidden=false;
 function persist(){if(!active)return;try{localStorage.setItem(SAVE,JSON.stringify({state,player}));}catch{}}
 window.addEventListener('pagehide',persist);document.addEventListener('visibilitychange',()=>{if(document.hidden){persist();now=performance.now();}});
 function toast(message,danger=false){$('alert').textContent=message;$('alert').className='show'+(danger?' danger':'');clearTimeout(alertTimer);alertTimer=setTimeout(()=>$('alert').className='',4200);}
-function start(saved=false){if(saved&&initialSave){state=initialSave.state;player={...initialPlayer(),...initialSave.player};}else{state=newWorld();player=initialPlayer();}player.y=Math.max(player.y,surfaceHeight(player.x,player.z)+3.1);active=true;paused=false;panel=null;courtId=null;lastEvent='';$('start').classList.add('hidden');$('modalBackdrop').classList.add('hidden');$('panel').classList.add('hidden');$('pause').textContent='Ⅱ';toast('The Five Realms await. Fly toward a banner to request an audience.');updateHud();persist();}
+function start(saved=false){if(saved&&initialSave){state=initialSave.state;player=restoreFlight({...initialPlayer(),...initialSave.player});}else{state=newWorld();player=initialPlayer();}player.y=Math.max(player.y,surfaceHeight(player.x,player.z)+3.1);active=true;paused=false;panel=null;courtId=null;lastEvent='';$('start').classList.add('hidden');$('modalBackdrop').classList.add('hidden');$('panel').classList.add('hidden');$('pause').textContent='Ⅱ';toast('The Five Realms await. Fly toward a banner to request an audience.');updateHud();persist();}
 $('awaken').addEventListener('click',()=>start(false));$('continue').addEventListener('click',()=>start(true));
 $('modalBackdrop').classList.remove('hidden');
 function nearestPlace(){let best={...ROOST,name:"Dragon's Roost",id:'roost',color:'#e8c186',d:distance(player,ROOST)};for(const r of REALMS){const d=distance(player,r);if(d<best.d)best={...r,d};}return best;}
 function audience(){const p=nearestPlace(),alt=player.y-height(player.x,player.z);return p.d<72&&alt<48?p:null;}
-function target(){
-  const list=[...state.armies.map(a=>({...a,type:'army',name:realm(a.faction).short+' host',color:realm(a.faction).color})),...REALMS.map(r=>({...r,type:'settlement'}))];
-  const alt=player.y-height(player.x,player.z);
-  if(alt>83)return null;
-  let best=null;for(const r of list){const dx=r.x-player.x,dz=r.z-player.z,d=Math.hypot(dx,dz);if(d>84||d<.1)continue;const dot=(Math.sin(player.yaw)*dx+Math.cos(player.yaw)*dz)/d;if(dot<.72&&d>15)continue;const score=d+(1-dot)*60+(r.type==='settlement'?12:0);if(!best||score<best.score)best={...r,d,score};}
-  return best;
+function aimState(){
+  const ray=aimPose(player),range=groundRange(ray,height);
+  const list=[
+    ...state.armies.map(a=>({...a,y:height(a.x,a.z)+1.7,radius:6,type:'army',name:realm(a.faction).short+' host'})),
+    ...REALMS.map(r=>({...r,y:height(r.x,r.z)+12,radius:25,type:'settlement'}))
+  ];
+  const hit=chooseAimTarget(ray,list,range);
+  return {ray,hit,point:rayPoint(ray,hit?hit.hit:range)};
+}
+function updateAim(aim){
+  const el=$('aim'),label=$('target'),pos=view.screen(aim.point.x,aim.point.y,aim.point.z);
+  const show=active&&!panel&&pos.inFront;
+  el.style.visibility=show?'visible':'hidden';
+  label.style.visibility=show?'visible':'hidden';
+  if(!show)return;
+  const x=clamp(pos.x,14,canvas.clientWidth-14),y=clamp(pos.y,14,canvas.clientHeight-28);
+  el.style.left=x+'px';el.style.top=y+'px';el.classList.toggle('edge',!pos.visible);
+  label.style.left=x+'px';label.style.top=(y+16)+'px';
+  el.classList.toggle('locked',!!aim.hit);
+  label.textContent=aim.hit?aim.hit.name+' · '+Math.round(aim.hit.d)+' m':'';
 }
 function canAct(){return active&&!paused&&!panel&&!state.defeated;}
-function togglePause(){if(!active)return;if(panel){closePanel();return;}paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';if(paused)toast('World paused');}
+function togglePause(){if(!active)return;if(panel){closePanel();return;}paused=!paused;input.reset();$('pause').textContent=paused?'▶':'Ⅱ';if(paused)toast('World paused');}
 function changeSpeed(){if(!active)return;speed=speed===1?3:speed===3?6:1;$('speed').textContent=speed+'×';toast('World time '+speed+'×');}
 function flight(){if(!canAct())return;if(player.flying){player.landing=!player.landing;toast(player.landing?'Descending to land':'Landing cancelled');}else{player.flying=true;player.landing=false;player.y=surfaceHeight(player.x,player.z)+5;toast('Take flight');}}
 input.actions.pause=togglePause;input.actions.speed=changeSpeed;input.actions.flight=flight;
@@ -37,7 +52,7 @@ input.actions.interact=()=>{if(!canAct())return;const a=audience();if(!a){toast(
 input.actions.mapToggle=()=>{if(!active)return;if(panel==='map'){closePanel();return;}openPanel('map');};
 $('panelClose').addEventListener('click',closePanel);
 $('modalBackdrop').addEventListener('click',()=>{if(active&&panel)closePanel();});
-function openPanel(name){panel=name;$('panel').classList.remove('hidden');$('modalBackdrop').classList.remove('hidden');renderPanel();persist();}
+function openPanel(name){input.reset();panel=name;$('panel').classList.remove('hidden');$('modalBackdrop').classList.remove('hidden');renderPanel();persist();}
 function closePanel(){if(state.defeated)return;panel=null;courtId=null;$('panel').classList.add('hidden');$('modalBackdrop').classList.add('hidden');}
 function pEl(tag,text='',cls=''){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e;}
 function detail(parent,a,b){const div=pEl('div','','detail-row');div.append(pEl('span',a),pEl('span',b));parent.append(div);}
@@ -103,35 +118,16 @@ function updateHud(){
   $('region').textContent=place.d<112?place.name:(player.z<-140?'Northern Highlands':Math.abs(player.x)<165?'River March':'The Five Realms');
   $('hp').style.width=state.dragon.hp+'%';$('hpValue').textContent=Math.ceil(state.dragon.hp);$('breath').style.width=state.dragon.breath+'%';$('breathValue').textContent=Math.floor(state.dragon.breath);
   $('day').textContent='DAY '+stat.day;$('hoard').textContent=stat.hoard;
-  const near=audience(),aim=target();$('interact').disabled=!near||!canAct();$('interactText').textContent=near?.id==='roost'?'Roost':'Audience';$('flightText').textContent=player.landing?'Cancel':player.flying?'Land':'Fly';$('roar').disabled=roarCooldown>0||!canAct();
+  const near=audience();$('interact').disabled=!near||!canAct();$('interactText').textContent=near?.id==='roost'?'Roost':'Audience';$('flightText').textContent=player.landing?'Cancel':player.flying?'Land':'Fly';$('roar').disabled=roarCooldown>0||!canAct();
   $('prompt').textContent=!active||panel?'':near?(near.id==='roost'?'Enter your roost':'Audience available · '+near.short):place.d<80&&alt>48?'Descend for audience':player.landing?'Descending…':'';
-  $('target').textContent=active&&!panel&&aim?aim.name+' · '+Math.round(aim.d)+' m':'';$('aim').classList.toggle('locked',!!aim);
   drawMap($('minimap'));$('dispatchText').replaceChildren(...state.events.slice(0,2).map(ev=>{const d=pEl('div','','dispatch-item');d.append(pEl('small','D'+ev.day),document.createTextNode(ev.text));return d;}));
   if(active&&state.events[0]&&state.events[0].text!==lastEvent){const ev=state.events[0];if(lastEvent&&['danger','battle','betrayal','tribute'].includes(ev.type))toast(ev.text,ev.type==='danger'||ev.type==='betrayal');lastEvent=ev.text;}
 }
-function updatePlayer(dt,c){
-  player.yaw+=(c.turn*1.75)*dt+c.mouseX*.006;
-  player.pitch=clamp(player.pitch+c.pitch*.95*dt-c.mouseY*.005,-.85,.85);
-  if(Math.abs(c.pitch)<.02&&Math.abs(c.mouseY)<.1)player.pitch*=Math.pow(.8,dt);
-  player.bank=clamp(-c.turn*.32-c.strafe*.09,-.45,.45);
-  const maxSpeed=player.flying?(player.landing?28:72):21;
-  const forward=c.forward*(player.flying?(c.forward<0?.48:1):1)*maxSpeed,strafe=c.strafe*maxSpeed*.62;
-  const desired=Math.hypot(forward,strafe);player.speed+=(desired-player.speed)*Math.min(1,dt*4);
-  player.x=clamp(player.x+(Math.sin(player.yaw)*forward+Math.cos(player.yaw)*strafe)*dt,-WORLD_LIMIT,WORLD_LIMIT);
-  player.z=clamp(player.z+(Math.cos(player.yaw)*forward-Math.sin(player.yaw)*strafe)*dt,-WORLD_LIMIT,WORLD_LIMIT);
-  const ground=surfaceHeight(player.x,player.z);
-  if(player.flying){
-    if(player.landing){player.y-=dt*24;if(player.y<ground+3.6){player.y=ground+3.05;player.landing=false;player.flying=false;player.pitch=0;}}
-    else player.y+=dt*(c.lift*34+Math.max(0,c.forward)*player.pitch*42);
-    if(player.flying)player.y=clamp(player.y,ground+4,205);
-  }else player.y=ground+3.05;
-  if(player.y<ground+3.05)player.y=ground+3.05;
-}
-function combat(dt,fire){
+function combat(dt,fire,aim){
   const d=state.dragon,nearArmy=state.armies.filter(a=>distance(player,a)<62),alt=player.y-height(player.x,player.z);
   if(fire&&d.breath>0){
     d.breath=clamp(d.breath-20*dt,0,100);fireTimer+=dt;
-    if(fireTimer>=.17){const a=target();if(a){if(a.type==='army')damageArmy(state,a.id,9.5);else damageSettlement(state,a.id,5.5);}fireTimer=0;}
+    if(fireTimer>=.17){const a=aim.hit;if(a){if(a.type==='army')damageArmy(state,a.id,9.5);else damageSettlement(state,a.id,5.5);}fireTimer=0;}
   }else{d.breath=clamp(d.breath+13*dt,0,100);fireTimer=0;}
   if(alt<52){
     const enemy=nearArmy.filter(a=>faction(state,a.faction).resentment>46||state.coalition.assault);
@@ -145,10 +141,12 @@ function combat(dt,fire){
 }
 function loop(t){
   let dt=Math.min(.05,Math.max(.001,(t-now)/1000));now=t;const c=input.read(),playing=canAct(),fire=playing&&c.fire&&state.dragon.breath>2;
-  if(playing){updatePlayer(dt,c);advance(state,dt*speed/DAY_SECONDS);combat(dt,fire);roarCooldown=Math.max(0,roarCooldown-dt);saveTimer+=dt;if(saveTimer>7){persist();saveTimer=0;}}
-  view.update(state,player,dt,fire);
+  if(playing){stepFlight(player,c,dt,surfaceHeight,WORLD_LIMIT);advance(state,dt*speed/DAY_SECONDS);}
+  const aim=aimState();
+  if(playing){combat(dt,fire,aim);roarCooldown=Math.max(0,roarCooldown-dt);saveTimer+=dt;if(saveTimer>7){persist();saveTimer=0;}}
+  view.update(state,player,dt,fire);updateAim(aim);
   hudTimer+=dt;if(hudTimer>.14){updateHud();updatePins();hudTimer=0;}
   requestAnimationFrame(loop);
 }
 window.addEventListener('resize',()=>{view.resize();updatePins();});
-updateHud();view.update(state,player,.016,false);requestAnimationFrame(loop);
+updateHud();view.update(state,player,.016,false);updateAim(aimState());requestAnimationFrame(loop);

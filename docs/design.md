@@ -38,7 +38,7 @@ A dragon may win a battle and still lose the strategic contest. The world should
 ## v0.1 playable scope
 
 - One approximately 1.1km-square continuous landscape, distinct capital silhouettes, procedural scenery, roads, central river, roost.
-- Third-person flight, landing, walking and soaring; dual sticks, keyboard and mouse equivalents; fire breath, roar, and recovery.
+- Third-person flight, landing, walking and soaring; spring-centred right-stick head aim/steering, left-stick forward/reverse thrust and banking with neutral hover. Forward and reverse movement follow the head pitch; no climb/dive buttons. Keyboard and mouse equivalents; fire breath, roar, and recovery.
 - Five rulers, a starting war, moving armies, simulation-driven field resolution, military recovery.
 - Court actions: tribute, protection, aid, mediation, private rumor, intelligence, remission.
 - Multi-axis dragon relationships with state-derived public posture, pairwise affinities and war/truce state.

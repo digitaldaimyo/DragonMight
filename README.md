@@ -10,8 +10,8 @@ DragonMight is an original mobile-first third-person 3D fantasy game about overw
 
 The first vertical slice is a continuous sandbox with pausable real-time play, an ancient awakened dragon, and stylized low-poly 3D visuals. It is meant to test the intersection of flight, combat, exploration and politics, not to be a content-complete game.
 
-- Touch: left stick moves; right stick steers and sets flight pitch. Hold Breath to attack. Climb/dive controls adjust altitude, Land/Fly toggles flight, and Audience opens a nearby court.
-- Desktop: WASD moves, arrows or dragging steers, Shift/Ctrl climbs/dives, Space lands/takes off, F breathes fire, R roars, E requests an audience, M opens the atlas, Esc pauses, T changes time speed.
+- Touch: left stick flies forward/backward and banks left/right. Release it to hover. Right stick moves the head, aims and steers; release it to level the head. Pitch up/down while flying forward or backward to change altitude. Hold Breath with the left thumb while aiming with the right. Land/Fly toggles flight; Audience opens a nearby court.
+- Desktop: W/S flies forward/backward, A/D banks, arrows or held mouse drag aims and steers; Space lands/takes off, F breathes fire, R roars, E requests an audience, M opens the atlas, Esc pauses, T changes time speed.
 - Approach settlements and descend before requesting an audience. Use the realm atlas and chronicle to follow wars, tribute and rumors.
 - Your browser stores local progress when you play. A new reign replaces that save.
 

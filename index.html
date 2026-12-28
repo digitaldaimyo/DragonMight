@@ -31,19 +31,18 @@
     <aside id="dispatch" aria-live="polite"><div class="eyebrow">CHRONICLE</div><div id="dispatchText"></div></aside>
     <div id="prompt" role="status"></div>
     <div id="controls">
-      <div class="joystick-group left"><div class="joystick" id="moveStick" aria-label="Movement joystick"><div class="stick-ring"></div><div class="knob"></div></div><span>MOVE</span></div>
+      <div class="joystick-group left"><div class="joystick" id="moveStick" aria-label="Movement joystick"><div class="stick-ring"></div><div class="knob"></div></div><span>FLY / BANK</span></div>
       <div class="center-actions">
         <button class="action interact" id="interact" disabled><strong>◇</strong><span id="interactText">Audience</span><small>E</small></button>
         <button class="action" id="roar"><strong>◎</strong><span>Roar</span><small>R</small></button>
       </div>
+      <div class="offhand-actions"><button class="action fire" id="fire"><strong>♨</strong><span>Breath</span><small>F</small></button></div>
       <div class="right-actions">
-        <button class="action fire" id="fire"><strong>♨</strong><span>Breath</span><small>F</small></button>
-        <div class="flight-controls"><button id="climb" aria-label="Climb">▲</button><button id="dive" aria-label="Dive">▼</button></div>
         <button class="action fly" id="flight"><strong>↟</strong><span id="flightText">Land</span><small>Space</small></button>
       </div>
-      <div class="joystick-group right"><div class="joystick" id="lookStick" aria-label="Look joystick"><div class="stick-ring"></div><div class="knob"></div></div><span>STEER</span></div>
+      <div class="joystick-group right"><div class="joystick" id="lookStick" aria-label="Look joystick"><div class="stick-ring"></div><div class="knob"></div></div><span>AIM / STEER</span></div>
     </div>
-    <div id="desktopHelp">WASD move · Arrows / drag steer · Space land/fly · F breath · E audience · R roar</div>
+    <div id="desktopHelp">W/S fly · A/D bank · Arrows / drag aim and steer · Space land/fly · F breath · E audience</div>
     <div id="modalBackdrop" class="modal-backdrop hidden"></div>
     <section id="start" class="start-panel" aria-label="Welcome">
       <div class="start-art"><div class="sun-disc"></div><span class="start-sigil">♜</span></div>
@@ -53,7 +52,7 @@
         <p>Awaken above five rival nations. Demand tribute, offer protection, or turn their wars to your advantage. One realm cannot defeat you. All five together might.</p>
         <button class="primary" id="awaken">Awaken the dragon <span>→</span></button>
         <button class="secondary" id="continue" hidden>Continue saved reign</button>
-        <div class="start-guide"><span><b>Left stick</b> Move</span><span><b>Right stick</b> Steer</span><span><b>Breath</b> Hold to attack</span></div>
+        <div class="start-guide"><span><b>Left stick</b> Fly / bank</span><span><b>Right stick</b> Aim / steer</span><span><b>Breath</b> Hold to attack</span></div>
         <small>Early playable prototype · Local progress</small>
       </div>
     </section>

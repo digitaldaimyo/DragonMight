@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { REALMS, ROOST, WORLD_LIMIT, distance } from './sim.js';
+import { HEAD_PIVOT, aimPose, FLIGHT } from './flight.js';
 
 const V=THREE.Vector3, C=THREE.Color, TAU=Math.PI*2;
 const lerp=THREE.MathUtils.lerp, clamp=THREE.MathUtils.clamp;
@@ -195,21 +196,21 @@ function lair(scene){
   return p;
 }
 function dragon(){
-  const root=new THREE.Group(),body=new THREE.Group();root.add(body);
+  const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group(),headGeometry=new THREE.Group();root.add(body,head);head.position.set(0,HEAD_PIVOT.y,HEAD_PIVOT.z);head.rotation.order='YXZ';headGeometry.position.set(0,-HEAD_PIVOT.y,-HEAD_PIVOT.z);head.add(headGeometry);
   const scale=mat('#823f37'),ridge=mat('#492c2e'),belly=mat('#b57e50'),horn=mat('#e6c9a0'),membrane=mat('#a65442',{side:THREE.DoubleSide}),membrane2=mat('#793a37',{side:THREE.DoubleSide}),eye=mat('#ffbd55',{emissive:'#bf5d00',emissiveIntensity:1.4});
   const oval=new THREE.IcosahedronGeometry(1,1);
   mesh(body,oval,scale,0,0,0,2.15,1.9,4.0);
   mesh(body,oval,belly,0,-.95,.6,1.7,.85,3.25);
   mesh(body,oval,ridge,0,.9,-.2,1.7,.9,3.6);
-  beam(body,scale,[0,.1,2],[0,1.4,5.0],1.45,.86,7);
-  beam(body,scale,[0,1.4,5.0],[0,1.25,6.6],.88,.95,7);
-  mesh(body,oval,scale,0,1.45,6.4,1.18,1.02,1.52);
-  mesh(body,oval,belly,0,1.02,7.35,.85,.52,1.1);
-  mesh(body,oval,ridge,0,1.52,7.35,.91,.55,1.02);
+  beam(headGeometry,scale,[0,.1,2],[0,1.4,5.0],1.45,.86,7);
+  beam(headGeometry,scale,[0,1.4,5.0],[0,1.25,6.6],.88,.95,7);
+  mesh(headGeometry,oval,scale,0,1.45,6.4,1.18,1.02,1.52);
+  mesh(headGeometry,oval,belly,0,1.02,7.35,.85,.52,1.1);
+  mesh(headGeometry,oval,ridge,0,1.52,7.35,.91,.55,1.02);
   for(const side of [-1,1]){
-    mesh(body,oval,eye,side*.9,1.79,6.85,.22,.21,.22);
-    beam(body,horn,[side*.7,2.0,6.2],[side*1.06,2.75,5.25],.28,.025,6);
-    beam(body,horn,[side*1.1,1.6,6.05],[side*1.85,1.65,5.38],.18,.025,5);
+    mesh(headGeometry,oval,eye,side*.9,1.79,6.85,.22,.21,.22);
+    beam(headGeometry,horn,[side*.7,2.0,6.2],[side*1.06,2.75,5.25],.28,.025,6);
+    beam(headGeometry,horn,[side*1.1,1.6,6.05],[side*1.85,1.65,5.38],.18,.025,5);
     for(const front of [-1,1]){
       let z=front>0?1.8:-2.2;
       mesh(body,oval,scale,side*1.55,-.56,z,.78,1.12,1.0);
@@ -218,7 +219,7 @@ function dragon(){
       for(let i=-1;i<=1;i++)beam(body,horn,[side*2.17+i*.22,-2.45,z+.48],[side*2.2+i*.25,-2.56,z+1.02],.1,.014,5);
     }
   }
-  for(let z=-2.8;z<5;z+=1.0)beam(body,horn,[0,1.1+(z>2?.5:0),z],[0,1.8+(z>2?.4:0),z-.4],.21,.015,5);
+  for(let z=-2.8;z<5;z+=1.0)beam(z>2?headGeometry:body,horn,[0,1.1+(z>2?.5:0),z],[0,1.8+(z>2?.4:0),z-.4],.21,.015,5);
   const tail=new THREE.Group();tail.position.set(0,-.15,-3.1);body.add(tail);let last=[0,0,0];for(let i=1;i<=6;i++){const end=[Math.sin(i*.55)*.8,-.19*i,-i*1.2];beam(tail,scale,last,end,1.14*(1-(i-1)/6)+.07,1.14*(1-i/6)+.06,7);if(i<6)beam(tail,ridge,end,[end[0],end[1]+.65*(1-i/7),end[2]-.4],.2,.02,5);last=end;}
   const wings=[];
   for(const s of [-1,1]){
@@ -229,7 +230,7 @@ function dragon(){
     const tris=[[A,B,G],[A,G,H],[B,P,E],[B,E,F],[B,F,G],[P,Q,D],[P,D,E]];
     tris.forEach((t,i)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(t.flat(),3));g.computeVertexNormals();wing.add(new THREE.Mesh(g,i%2?membrane2:membrane));});
   }
-  return {root,body,tail,wings};
+  return {root,body,head,tail,wings};
 }
 function armyView(color){
   const g=new THREE.Group(),bodies=new THREE.InstancedMesh(new THREE.CylinderGeometry(.42,.65,1.6,5),mat(color),18),
@@ -275,24 +276,34 @@ export function createScene(canvas){
   function update(s,p,dt,fire){
     elapsed+=dt;const t=elapsed,root=dragonModel.root;
     root.position.set(p.x,p.y,p.z);root.rotation.y=p.yaw;
-    dragonModel.body.rotation.z=lerp(dragonModel.body.rotation.z,p.bank||0,Math.min(1,dt*5));
-    dragonModel.body.rotation.x=lerp(dragonModel.body.rotation.x,p.flying?-p.pitch*.43:0,Math.min(1,dt*5));
+    dragonModel.body.rotation.z=lerp(dragonModel.body.rotation.z,p.bank||0,1-Math.exp(-dt*12));
+    dragonModel.body.rotation.x=lerp(dragonModel.body.rotation.x,p.flying?-p.bodyPitch:0,1-Math.exp(-dt*12));
+    dragonModel.head.rotation.y=p.aimYaw||0;
+    dragonModel.head.rotation.x=-(p.aimPitch||0);
     for(const {s:side,wing} of dragonModel.wings){const flap=p.flying?(.15+Math.sin(t*(p.speed>20?5.8:7.5))*.42):.94;wing.rotation.z=side*flap;wing.rotation.y=side*(p.flying?.03:.38);}
     dragonModel.tail.rotation.y=Math.sin(t*2.5)*.13;
     shadow.position.set(p.x,height(p.x,p.z)+.26,p.z);const h=Math.max(0,p.y-height(p.x,p.z));shadow.material.opacity=clamp(.29-h/350,.05,.29);shadow.scale.set(5.8+h*.018,3.7+h*.018,1);
     for(const a of s.armies){let view=armyViews.get(a.id);if(!view){view=armyView(REALMS.find(r=>r.id===a.faction).color);armyViews.set(a.id,view);scene.add(view.group);}updateArmy(view,a,t);}
     for(const [id,view] of armyViews)if(!s.armies.some(a=>a.id===id)){scene.remove(view.group);view.group.traverse(o=>{if(o.isInstancedMesh){o.dispose();o.geometry.dispose();}});armyViews.delete(id);}
     for(let i=0;i<caravans.length;i++){const route=paths[i],u=(s.time*.025+i*.13)%1,a=route.path[Math.floor(u*64)],b=route.path[Math.min(65,Math.floor(u*64)+1)],f=u*64%1,g=caravans[i];g.position.set(lerp(a.x,b.x,f),height(lerp(a.x,b.x,f),lerp(a.z,b.z,f)),lerp(a.z,b.z,f));g.rotation.y=Math.atan2(b.x-a.x,b.z-a.z);}
-    if(fire)for(let i=0;i<Math.min(6,Math.ceil(dt*100));i++){if(particles.length<maxFlame){let spread=(Math.random()-.5)*.35,angle=p.yaw+spread,vel=47+Math.random()*36;particles.push({x:p.x+Math.sin(p.yaw)*8,y:p.y+1.5,z:p.z+Math.cos(p.yaw)*8,vx:Math.sin(angle)*vel,vy:-13-Math.random()*12+p.pitch*19,vz:Math.cos(angle)*vel,life:.7+Math.random()*.25,max:.9,scale:.6+Math.random()*.55});}}
+    if(fire){
+      const ray=aimPose(p),yaw=p.yaw+(p.aimYaw||0),pitch=p.aimPitch||0;
+      for(let i=0;i<Math.min(6,Math.ceil(dt*100));i++)if(particles.length<maxFlame){
+        const angle=yaw+(Math.random()-.5)*.21,elevation=pitch+(Math.random()-.5)*.18;
+        const vel=72+Math.random()*20,life=FLIGHT.breathRange/vel;
+        particles.push({x:ray.x,y:ray.y,z:ray.z,vx:Math.sin(angle)*Math.cos(elevation)*vel,vy:Math.sin(elevation)*vel,vz:Math.cos(angle)*Math.cos(elevation)*vel,life,max:life,scale:.58+Math.random()*.55});
+      }
+    }
     for(let i=particles.length-1;i>=0;i--){const e=particles[i];e.life-=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.z+=e.vz*dt;if(e.life<=0||e.y<height(e.x,e.z))particles.splice(i,1);}
     particles.forEach((a,i)=>{d.position.set(a.x,a.y,a.z);d.scale.setScalar(a.scale*(.7+(1-a.life/a.max)*2.8));d.rotation.set(t+i,t*2+i,0);d.updateMatrix();flame.setMatrixAt(i,d.matrix);flameColor.set(a.life>.55?'#ffe696':a.life>.25?'#ff8a36':'#cf4728');flame.setColorAt(i,flameColor);});flame.count=particles.length;flame.instanceMatrix.needsUpdate=true;if(flame.instanceColor)flame.instanceColor.needsUpdate=true;
     const yaw=p.yaw,portrait=camera.aspect<.8,far=p.flying?(portrait?40:25):(portrait?31:20),up=p.flying?(portrait?16:11):(portrait?12:8);
-    camPos.set(p.x-Math.sin(yaw)*far,p.y+up-p.pitch*4,p.z-Math.cos(yaw)*far);
+    const headYaw=yaw+(p.aimYaw||0),headPitch=p.aimPitch||0,aimLift=Math.sin(headPitch);
+    camPos.set(p.x-Math.sin(yaw)*far,p.y+up-aimLift*(aimLift>=0?(portrait?21:16):(portrait?5:3)),p.z-Math.cos(yaw)*far);
     camPos.y=Math.max(camPos.y,surfaceHeight(camPos.x,camPos.z)+6);
-    camLook.set(p.x+Math.sin(yaw)*12,p.y+(.2+p.pitch*5),p.z+Math.cos(yaw)*12);
+    camLook.set(p.x+Math.sin(headYaw)*21,p.y+1.5+aimLift*20,p.z+Math.cos(headYaw)*21);
     if(!started){camera.position.copy(camPos);look.copy(camLook);started=true;}
-    camera.position.lerp(camPos,Math.min(1,dt*6));camera.position.y=Math.max(camera.position.y,surfaceHeight(camera.position.x,camera.position.z)+5);look.lerp(camLook,Math.min(1,dt*8));camera.lookAt(look);renderer.render(scene,camera);
+    camera.position.lerp(camPos,1-Math.exp(-dt*11));camera.position.y=Math.max(camera.position.y,surfaceHeight(camera.position.x,camera.position.z)+5);look.lerp(camLook,1-Math.exp(-dt*15));camera.lookAt(look);renderer.render(scene,camera);
   }
-  function screen(x,y,z){project.set(x,y,z).project(camera);return {x:(project.x*.5+.5)*canvas.clientWidth,y:(-.5*project.y+.5)*canvas.clientHeight,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.97&&Math.abs(project.y)<.9};}
+  function screen(x,y,z){project.set(x,y,z).project(camera);return {x:(project.x*.5+.5)*canvas.clientWidth,y:(-.5*project.y+.5)*canvas.clientHeight,inFront:project.z>-1&&project.z<1,visible:project.z<1&&project.z>0&&Math.abs(project.x)<.97&&Math.abs(project.y)<.9};}
   resize();return {renderer,scene,camera,resize,update,screen};
 }

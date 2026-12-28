@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#14221e">
+  <meta name="description" content="Become an ancient dragon and influence the rivalries of five autonomous fantasy realms.">
+  <title>DragonMight — The Five Realms</title>
+</head>
+<body>
+  <main id="game" aria-label="DragonMight">
+    <canvas id="world" tabindex="0" aria-label="Third-person 3D world"></canvas>
+    <div id="vignette"></div>
+    <div id="pins" aria-hidden="true"></div>
+    <div id="aim"><span></span><span></span></div>
+    <div id="target" aria-live="polite"></div>
+    <header class="hud">
+      <section class="identity">
+        <div class="wordmark"><span class="sigil">♜</span> DRAGONMIGHT</div>
+        <div id="region">The Dragon's Roost</div>
+        <div class="stat-line"><span class="stat-label">VITALITY</span><div class="meter health"><i id="hp"></i></div><b id="hpValue">100</b></div>
+        <div class="stat-line"><span class="stat-label">BREATH</span><div class="meter breath"><i id="breath"></i></div><b id="breathValue">100</b></div>
+        <div class="world-info"><span id="day">DAY 1</span><span class="gold">◆ <b id="hoard">110</b> gold</span></div>
+      </section>
+      <section class="top-right">
+        <button class="map-button" id="mapToggle" aria-label="Open realm map"><canvas id="minimap" width="168" height="168"></canvas><span>REALMS</span></button>
+        <div class="time-controls"><button id="pause" aria-label="Pause world">Ⅱ</button><button id="speed" aria-label="Change time speed">1×</button></div>
+      </section>
+    </header>
+    <div id="alert" role="status"></div>
+    <aside id="dispatch" aria-live="polite"><div class="eyebrow">CHRONICLE</div><div id="dispatchText"></div></aside>
+    <div id="prompt" role="status"></div>
+    <div id="controls">
+      <div class="joystick-group left"><div class="joystick" id="moveStick" aria-label="Movement joystick"><div class="stick-ring"></div><div class="knob"></div></div><span>MOVE</span></div>
+      <div class="center-actions">
+        <button class="action interact" id="interact" disabled><strong>◇</strong><span id="interactText">Audience</span><small>E</small></button>
+        <button class="action" id="roar"><strong>◎</strong><span>Roar</span><small>R</small></button>
+      </div>
+      <div class="right-actions">
+        <button class="action fire" id="fire"><strong>♨</strong><span>Breath</span><small>F</small></button>
+        <div class="flight-controls"><button id="climb" aria-label="Climb">▲</button><button id="dive" aria-label="Dive">▼</button></div>
+        <button class="action fly" id="flight"><strong>↟</strong><span id="flightText">Land</span><small>Space</small></button>
+      </div>
+      <div class="joystick-group right"><div class="joystick" id="lookStick" aria-label="Look joystick"><div class="stick-ring"></div><div class="knob"></div></div><span>STEER</span></div>
+    </div>
+    <div id="desktopHelp">WASD move · Arrows / drag steer · Space land/fly · F breath · E audience · R roar</div>
+    <div id="modalBackdrop" class="modal-backdrop hidden"></div>
+    <section id="start" class="start-panel" aria-label="Welcome">
+      <div class="start-art"><div class="sun-disc"></div><span class="start-sigil">♜</span></div>
+      <div class="start-content">
+        <p class="eyebrow">THE FIVE REALMS</p><h1>Dragon<span>Might</span></h1>
+        <p class="tagline">Win the battle. Rule the age.</p>
+        <p>Awaken above five rival nations. Demand tribute, offer protection, or turn their wars to your advantage. One realm cannot defeat you. All five together might.</p>
+        <button class="primary" id="awaken">Awaken the dragon <span>→</span></button>
+        <button class="secondary" id="continue" hidden>Continue saved reign</button>
+        <div class="start-guide"><span><b>Left stick</b> Move</span><span><b>Right stick</b> Steer</span><span><b>Breath</b> Hold to attack</span></div>
+        <small>Early playable prototype · Local progress</small>
+      </div>
+    </section>
+    <section id="panel" class="panel hidden" role="dialog" aria-modal="true" aria-label="Realm and diplomacy">
+      <header><div><p class="eyebrow" id="panelEyebrow">THE FIVE REALMS</p><h2 id="panelTitle">Realm council</h2></div><button id="panelClose" class="close" aria-label="Return to game">×</button></header>
+      <div class="panel-body" id="panelBody"></div>
+    </section>
+    <section id="error" class="hidden panel"><h2>Unable to awaken</h2><p id="errorText"></p></section>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

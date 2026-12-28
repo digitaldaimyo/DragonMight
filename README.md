@@ -2,32 +2,44 @@
 
 **A dragon's power wins battles. A dragon's judgment wins the age.**
 
-DragonMight is an original mobile-first, third-person 3D fantasy game built around the tension between overwhelming personal power and an autonomous political world. Five rival nations could defeat the player through a sufficiently coordinated coalition, but they must discover that possibility, agree to cooperate, and develop the means to act.
+DragonMight is an original mobile-first third-person 3D fantasy game about overwhelming personal power and an autonomous political world. Five rival nations could defeat you through sufficient coordination, but they must discover that possibility, agree to cooperate, and develop the means to act.
 
-## Design status
+## Play
 
-Pre-production. The design documents establish a proposal for review rather than a frozen implementation contract.
+[DragonMight on GitHub Pages](https://digitaldaimyo.github.io/DragonMight/) (available when the Pages deployment succeeds).
 
-- [Game design and first vertical slice](docs/design.md)
+The first vertical slice is a continuous sandbox with pausable real-time play, an ancient awakened dragon, and stylized low-poly 3D visuals. It is meant to test the intersection of flight, combat, exploration and politics, not to be a content-complete game.
+
+- Touch: left stick moves; right stick steers and sets flight pitch. Hold Breath to attack. Climb/dive controls adjust altitude, Land/Fly toggles flight, and Audience opens a nearby court.
+- Desktop: WASD moves, arrows or dragging steers, Shift/Ctrl climbs/dives, Space lands/takes off, F breathes fire, R roars, E requests an audience, M opens the atlas, Esc pauses, T changes time speed.
+- Approach settlements and descend before requesting an audience. Use the realm atlas and chronicle to follow wars, tribute and rumors.
+- Your browser stores local progress when you play. A new reign replaces that save.
+
+## Development
+
+Node.js 22+ recommended.
+
+```sh
+npm ci
+npm test
+npm run dev
+npm run build
+```
+
+The Pages workflow builds and tests on pushes to `main`. No backend or third-party runtime CDN is needed.
+
+- [Game design and vertical-slice scope](docs/design.md)
 - [Political simulation and validation](docs/simulation.md)
-
-## Project direction
-
-- Mobile-first browser game with dual-stick touch controls and desktop equivalents.
-- One continuous landscape with distinct settlements, travel, trade, battles, and a dragon's mountain lair.
-- A deterministic, autonomous simulation decoupled from local 3D presentation.
-- Diplomacy, tribute, favors, protection, war, espionage, and potentially treachery.
-- Static hosting through GitHub Pages via Actions; no mandatory back end.
 
 ## Milestones
 
 | Milestone | Purpose |
 | --- | --- |
-| M0 | Agree on the design, simulation invariants, and first playable scope |
+| M0 | Design, simulation invariants, first playable scope |
 | M1 | Dragon embodiment: flight, camera, terrain, landing, touch controls |
-| M2 | Living realms: settlements, trade, armies, time, local representations |
+| M2 | Living realms: settlements, trade routes, armies, time |
 | M3 | Political engine: autonomous decisions, treaties, beliefs, tribute |
-| M4 | Integrated interventions, opposition, recovery, and save/load |
-| M5 | Mobile performance, scenario testing, polish, and playtest iteration |
+| M4 | Integrated interventions, opposition, progression, recovery, saving |
+| M5 | Mobile performance, playtest iteration, world content and polish |
 
-The early vertical slice is intended to test the core experience, not to represent a content-complete world.
+The v0.1 slice samples M1–M4 at prototype depth. The full milestone specification remains the intended direction.

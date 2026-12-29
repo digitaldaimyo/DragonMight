@@ -1,67 +1,148 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#14221e">
-  <meta name="description" content="Become an ancient dragon and influence the rivalries of five autonomous fantasy realms.">
-  <title>DragonMight — The Five Realms</title>
+<meta charset="utf-8">
+<title>The Fifth Banner</title>
+<meta name="description" content="A 3D open-world dragon game played in the browser with two thumbs or a keyboard and mouse. You fly a dragon in third person over a painterly low-poly fantasy land of humans, dwarves, elves, goblins and kobolds, burning towns, demanding tribute, forging letters, framing rivals and starting wars so the five nations never unite against you. A long saved campaign with several endings; action, strategy, intrigue, medieval politics, dragon simulator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="./vendor/fonts.css">
+<style>
+:root{color-scheme:dark;--wine:#34131f;--deep:#230b15;--lift:#4b1f2e;--bone:#fbeedb;--soft:#dcbcae;--coral:#ff8a5c;--teal:#6cc5ab;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#5b3148;color:var(--bone);font:500 17px/1.4 Grenze,Georgia,serif;overscroll-behavior:none}
+body{position:fixed;inset:0;user-select:none;-webkit-user-select:none;touch-action:none}
+h1,h2,h3{font-family:"Grenze Gotisch",Grenze,Georgia,serif;font-weight:700;line-height:1;margin:0}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--bone);outline-offset:2px}
+[hidden]{display:none!important}
+#gl,#pad,#hurt,#fade{position:absolute;inset:0;width:100%;height:100%}
+#hurt{pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#a3121c)}
+#fade{pointer-events:none;background:var(--deep);opacity:0;transition:opacity .7s}#fade.on{opacity:1;transition:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
 </head>
 <body>
-  <main id="game" aria-label="DragonMight">
-    <canvas id="world" tabindex="0" aria-label="Third-person 3D world"></canvas>
-    <div id="vignette"></div>
-    <div id="pins" aria-hidden="true"></div>
-    <div id="aim"><span></span><span></span></div>
-    <div id="target" aria-live="polite"></div>
-    <header class="hud">
-      <section class="identity">
-        <div class="wordmark"><span class="sigil">♜</span> DRAGONMIGHT</div>
-        <div id="region">The Dragon's Roost</div>
-        <div class="stat-line"><span class="stat-label">VITALITY</span><div class="meter health"><i id="hp"></i></div><b id="hpValue">100</b></div>
-        <div class="stat-line"><span class="stat-label">BREATH</span><div class="meter breath"><i id="breath"></i></div><b id="breathValue">100</b></div>
-        <div class="world-info"><span id="day">DAY 1</span><span class="gold">◆ <b id="hoard">110</b> gold</span></div>
-      </section>
-      <section class="top-right">
-        <button class="map-button" id="mapToggle" aria-label="Open realm map"><canvas id="minimap" width="168" height="168"></canvas><span>REALMS</span></button>
-        <div class="time-controls"><button id="pause" aria-label="Pause world">Ⅱ</button><button id="speed" aria-label="Change time speed">1×</button></div>
-      </section>
-    </header>
-    <div id="alert" role="status"></div>
-    <aside id="dispatch" aria-live="polite"><div class="eyebrow">CHRONICLE</div><div id="dispatchText"></div></aside>
-    <div id="prompt" role="status"></div>
-    <div id="controls">
-      <div class="joystick-group left"><div class="joystick" id="moveStick" aria-label="Movement joystick"><div class="stick-ring"></div><div class="knob"></div></div><span>FLY / BANK</span></div>
-      <div class="center-actions">
-        <button class="action interact" id="interact" disabled><strong>◇</strong><span id="interactText">Audience</span><small>E</small></button>
-        <button class="action" id="roar"><strong>◎</strong><span>Roar</span><small>R</small></button>
-      </div>
-      <div class="offhand-actions"><button class="action fire" id="fire"><strong>♨</strong><span>Breath</span><small>F</small></button></div>
-      <div class="right-actions">
-        <button class="action fly" id="flight"><strong>↟</strong><span id="flightText">Land</span><small>Space</small></button>
-      </div>
-      <div class="joystick-group right"><div class="joystick" id="lookStick" aria-label="Look joystick"><div class="stick-ring"></div><div class="knob"></div></div><span>AIM / STEER</span></div>
-    </div>
-    <div id="desktopHelp">W/S fly · A/D bank · Arrows / drag aim and steer · Space land/fly · F breath · E audience</div>
-    <div id="modalBackdrop" class="modal-backdrop hidden"></div>
-    <section id="start" class="start-panel" aria-label="Welcome">
-      <div class="start-art"><div class="sun-disc"></div><span class="start-sigil">♜</span></div>
-      <div class="start-content">
-        <p class="eyebrow">THE FIVE REALMS</p><h1>Dragon<span>Might</span></h1>
-        <p class="tagline">Win the battle. Rule the age.</p>
-        <p>Awaken above five rival nations. Demand tribute, offer protection, or turn their wars to your advantage. One realm cannot defeat you. All five together might.</p>
-        <button class="primary" id="awaken">Awaken the dragon <span>→</span></button>
-        <button class="secondary" id="continue" hidden>Continue saved reign</button>
-        <div class="start-guide"><span><b>Left stick</b> Fly / bank</span><span><b>Right stick</b> Aim / steer</span><span><b>Breath</b> Hold to attack</span></div>
-        <small>Early playable prototype · Local progress</small>
-      </div>
-    </section>
-    <section id="panel" class="panel hidden" role="dialog" aria-modal="true" aria-label="Realm and diplomacy">
-      <header><div><p class="eyebrow" id="panelEyebrow">THE FIVE REALMS</p><h2 id="panelTitle">Realm council</h2></div><button id="panelClose" class="close" aria-label="Return to game">×</button></header>
-      <div class="panel-body" id="panelBody"></div>
-    </section>
-    <section id="error" class="hidden panel"><h2>Unable to awaken</h2><p id="errorText"></p></section>
-  </main>
-  <script type="module" src="/src/main.js"></script>
+<canvas id="gl"></canvas><div id="hurt"></div>
+
+<style>
+#hud{position:absolute;inset:0;pointer-events:none}#hud button,#pad{pointer-events:auto}#hud.quiet>:not(#top):not(#toast){display:none}
+#top{position:absolute;left:calc(14px + var(--sl));right:calc(14px + var(--sr));top:calc(12px + var(--st));display:flex;gap:12px;align-items:flex-start}
+#vit{flex:1;max-width:300px}
+.barr{height:13px;background:rgba(35,11,21,.72);clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}.barr i{display:block;height:100%;width:100%;background:linear-gradient(#f0574a,#c42a36)}
+.barr+.barr{height:8px;margin-top:4px;width:74%}.barr+.barr i{background:linear-gradient(#ffc56b,#ff8a3c)}
+#vit .barr:nth-child(3) i{background:linear-gradient(#b9dc7a,#6fa648)}#vit .barr.low i{background:#ff5a4a}#vit .barr.low{animation:low 1s infinite alternate}@keyframes low{to{opacity:.45}}
+#place{margin:7px 0 0;font-size:16px;line-height:1.15;text-shadow:0 1px 4px #230b15,0 0 2px #230b15}#place.hot{color:#ffd0b8}
+#right{margin-left:auto;display:flex;gap:8px;align-items:stretch}
+#goldbox{background:var(--wine);padding:5px 13px;text-align:right;line-height:1.1;min-height:48px;border-radius:5px}#goldbox b{display:block;font:700 22px/1 "Grenze Gotisch",Grenze,serif;color:#ffd685}#goldbox span{font-size:14px;color:var(--soft);white-space:nowrap}
+#bmap{width:48px;background:var(--wine);border-radius:5px;display:grid;place-items:center}
+svg.ic{width:58%;height:58%;fill:currentColor}
+#compass{position:absolute;left:50%;transform:translateX(-50%);top:calc(86px + var(--st));width:min(calc(100% - 28px),430px);height:44px;pointer-events:auto;cursor:pointer;background:linear-gradient(90deg,transparent,rgba(35,11,21,.55) 14%,rgba(35,11,21,.55) 86%,transparent)}
+.mark.pin i{background:#2fbf9f;border-radius:50% 50% 0 50%}
+#toast{position:absolute;top:calc(138px + var(--st));left:calc(14px + var(--sl));right:calc(14px + var(--sr));max-width:470px;margin:auto;display:flex;gap:11px;align-items:center;background:var(--wine);border-radius:7px;overflow:hidden;opacity:0;transform:translateY(-14px);transition:.3s;font-size:16px;line-height:1.25;text-align:left}
+#toast.on{opacity:.96;transform:none;pointer-events:auto}#toast:not(.on){pointer-events:none!important}#toast[data-kind=omen]{background:#5d1530}
+#toface{flex:0 0 52px;align-self:stretch;overflow:hidden}#toface svg{height:100%;min-height:58px;width:52px;object-fit:cover;display:block}#totext{padding:8px 13px 8px 0}
+#cross{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border:2px solid rgba(251,238,219,.75);border-radius:50%}#cross::after{content:"";position:absolute;inset:7px;background:var(--bone);border-radius:50%}
+.stick{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:2px solid rgba(251,238,219,.4);background:rgba(35,11,21,.2);pointer-events:none}.stick.live{border-color:rgba(251,238,219,.75)}
+.stick i{position:absolute;inset:30px;border-radius:50%;background:rgba(251,238,219,.62)}
+#stickL{left:calc(78px + var(--sl));top:calc(100% - 98px - var(--sb))}#stickR{left:calc(100% - 74px - var(--sr));top:calc(100% - 86px - var(--sb))}
+#btns button{position:absolute;display:grid;place-items:center;border-radius:50%;background:rgba(52,19,31,.8);width:58px;height:58px;color:var(--bone)}
+#btns button.down{background:var(--coral);color:var(--deep)}#btns .lit{background:var(--teal);color:#0f2f29}#btns .wait{opacity:.45}
+#btns span{position:absolute;right:calc(100% + 7px);white-space:nowrap;font-size:16px;color:var(--bone);text-shadow:0 1px 4px #230b15,0 0 3px #230b15;pointer-events:none;display:none}#btns .lit span{display:block}
+#bclaw span{right:auto;bottom:calc(100% + 3px)}
+#bfire{right:calc(22px + var(--sr));bottom:calc(158px + var(--sb));width:80px!important;height:80px!important;background:#c93a2a!important}#bfire.down{background:#ffb04a!important}
+#bdive{right:calc(116px + var(--sr));bottom:calc(146px + var(--sb))}#bclaw{right:calc(146px + var(--sr));bottom:calc(76px + var(--sb))}#broar{right:calc(106px + var(--sr));bottom:calc(216px + var(--sb))}#bland{right:calc(32px + var(--sr));bottom:calc(252px + var(--sb))}
+#card{position:absolute;top:32%;left:0;right:0;text-align:center;padding:0 20px;opacity:0;text-shadow:0 2px 12px #230b15,0 0 3px #230b15}#card h2{font-size:clamp(42px,11vw,72px);line-height:.95}#card p{margin:8px 0 0;font-size:20px;line-height:1.2}#card.on~#coach{visibility:hidden}#card.on{animation:card 4.2s both}@keyframes card{0%{opacity:0;transform:translateY(14px)}14%,78%{opacity:1;transform:none}100%{opacity:0}}
+#bubble{position:absolute;left:0;top:0;width:max-content;max-width:190px;height:auto;margin:-46px 0 0 -30px;background:var(--bone);color:var(--deep);padding:5px 10px 6px;border-radius:9px 9px 9px 0;font-size:16px;line-height:1.1}
+#lock{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}#lock i,#lock b{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;border:2.5px solid var(--bone)}#lock b{border-style:dashed;opacity:.0}#lock span{position:absolute;top:34px;transform:translateX(-50%);width:max-content;font-size:16px;text-shadow:0 1px 4px #230b15,0 0 3px #230b15}#lock.go b{opacity:1;border-style:solid;border-color:var(--teal);border-width:4px}#lock.go i{border-width:3.5px;border-color:var(--coral)}#lock.go span{font-size:22px;font-weight:600;top:-96px}#hud.swoop :is(#bdive,#broar,#bland,.stick,#cross){visibility:hidden}#hud.swoop #marks{display:none}#hud.swoop :is(#bclaw,#bfire){box-shadow:0 0 0 5px rgba(251,238,219,.85)}#lock.now b{background:rgba(108,197,171,.55)}
+#grade{position:absolute;left:0;right:0;top:40%;margin:0;text-align:center;font:700 46px/1 "Grenze Gotisch",Grenze,serif;opacity:0;text-shadow:0 2px 10px #230b15}#grade.on{animation:grade 1s both}#grade.hit{color:#ffe08a}@keyframes grade{0%{opacity:0;transform:scale(1.7)}18%,65%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-22px)}}
+#coach{position:absolute;left:50%;top:31%;transform:translate(-50%,-50%);width:max-content;max-width:min(86vw,360px);text-align:center;font-size:20px;line-height:1.2;text-shadow:0 1px 5px #230b15,0 0 3px #230b15,0 0 14px #230b15}
+.mark{position:absolute;left:0;top:0;width:0;height:0}.mark i{position:absolute;left:-8px;top:-8px;width:16px;height:16px;background:var(--coral);transform:rotate(45deg);border:2px solid var(--bone)}.mark span{position:absolute;top:13px;transform:translateX(-50%);width:max-content;max-width:110px;text-align:center;font-size:15px;line-height:1.05;text-shadow:0 1px 4px #230b15,0 0 3px #230b15}
+.mark.bat i{background:#d3222f}.mark.col i{background:#7a1f2a;border-radius:0 50% 50% 0}.mark.run i{background:#fff;width:13px;height:13px;left:-6px;top:-6px;border-color:#c2202a}.mark.cou i{background:#fff;width:11px;height:11px;left:-5px;top:-5px}.mark.off i{opacity:.8}
+@media (max-height:500px){#coach{top:50%}#vit{max-width:min(27%,230px)}#compass{top:calc(8px + var(--st));width:min(38%,360px)}#toast{top:calc(58px + var(--st));max-width:380px}#bland{bottom:calc(230px + var(--sb));right:calc(62px + var(--sr))}#broar{right:calc(182px + var(--sr));bottom:calc(136px + var(--sb))}#bfire{bottom:calc(140px + var(--sb))}#stickL{top:calc(100% - 86px - var(--sb))}}
+@media (hover:hover) and (pointer:fine){.stick{display:none}}
+</style>
+<div id="hud" hidden>
+  <div id="pad"></div><p id="bubble" hidden></p><div id="marks"></div><div id="lock" hidden><i id="ring"></i><b></b><span></span></div><p id="grade"></p><div id="card"><h2 id="cardA"></h2><p id="cardB"></p></div><div id="cross"></div>
+  <div id="top"><div id="vit"><div class="barr" role="img" aria-label="Health"><i id="hp"></i></div><div class="barr" role="img" aria-label="Fire"><i id="heat"></i></div><div class="barr" role="img" aria-label="Belly"><i id="belly"></i></div><p id="place"></p></div>
+    <div id="right"><button id="goldbox" aria-label="Hoard and nations"><b id="gold">0</b><span id="day">Day 1</span></button><button id="bmap" aria-label="Open the map"><svg class="ic" viewBox="0 0 24 24"><path d="M2 5l6-2.500 8 2.500 6-2.500V19l-6 2.500L8 19l-6 2.500ZM8.800 5v12.300l6.400 2V7Z"/></svg></button></div></div>
+  <canvas id="compass" role="button" aria-label="Compass. Tap to open the map"></canvas>
+  <div class="stick" id="stickL"><i id="knobL"></i></div><div class="stick" id="stickR"><i id="knobR"></i></div>
+  <p id="coach" hidden></p>
+  <div id="btns">
+    <button id="bfire" aria-label="Breathe fire"><svg class="ic" viewBox="0 0 24 24"><path d="M12 1c1 5 7 7 7 14a7 7 0 0 1-14 0c0-3 2-5 3-7 0 2 1 3 2 4 0-4 0-7 2-11Zm0 12c-1 2-3 3-3 5a3 3 0 0 0 6 0c0-2-2-3-3-5Z"/></svg></button>
+    <button id="bdive" aria-label="Surge forward"><svg class="ic" viewBox="0 0 24 24"><path d="M12 22c-1-5-1-8 0-12C8 5 4 4 0 5c3 1 4 3 5 6 2-1 4 0 5 2ZM12 22c1-5 1-8 0-12 4-5 8-6 12-5-3 1-4 3-5 6-2-1-4 0-5 2Z"/></svg></button>
+    <button id="bclaw" aria-label="Claw: grab or drop"><svg class="ic" viewBox="0 0 24 24"><path d="M3 3h18l-2 5c3 4 3 9 0 14 0-5-1-8-4-10-1 4-1 7-3 11-2-4-2-7-3-11-3 2-4 5-4 10-3-5-3-10 0-14Z"/></svg><span>Claw</span></button>
+    <button id="broar" aria-label="Roar"><svg class="ic" viewBox="0 0 24 24"><path d="M2 8l9-3-2 5 3 2-3 2 2 5-9-3ZM14 7a7 7 0 0 1 0 10l1.500 1.500a9 9 0 0 0 0-13ZM18 3.500a12 12 0 0 1 0 17l1.500 1.500a14 14 0 0 0 0-20Z"/></svg></button>
+    <button id="bland" aria-label="Land, speak or take flight"><svg class="ic" viewBox="0 0 24 24"><path d="M9 1h6v9h5l-8 9-8-9h5ZM3 20h18v3H3Z"/></svg><span>Land</span></button>
+  </div>
+  <button id="toast" aria-live="polite"><span id="toface"></span><span id="totext"></span></button>
+</div>
+
+<style>
+#talk{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center}
+#talk>div{width:100%;max-width:620px;max-height:min(74%,600px);overflow-y:auto;touch-action:pan-y;background:var(--wine);padding:16px 16px calc(16px + var(--sb));border-radius:14px 14px 0 0}
+.thead{display:flex;gap:13px;align-items:flex-end}#tface{flex:0 0 84px;height:92px;border-radius:7px;overflow:hidden}#tface svg{width:100%;height:100%;display:block}
+#tname{font-size:31px}#trole{margin:3px 0 0;color:var(--soft);font-size:16px;line-height:1.15}#ttext{font-size:19px;line-height:1.32;margin:13px 0 14px}
+.opt{display:block;width:100%;text-align:left;background:var(--lift);border-radius:7px;padding:11px 14px;min-height:46px;margin-top:8px;touch-action:pan-y}.opt b{font-weight:600;font-size:18px;line-height:1.2;display:block}.opt span{display:block;color:var(--soft);font-size:15px;line-height:1.2;margin-top:2px}
+#topts,#end .big{transition:opacity .2s}.arming :is(#topts,#end .big){opacity:.4}
+.opt.story{background:#8e3036}.opt.story span{color:#f8d3c2}.opt:disabled{opacity:.5}.opt:active:not(:disabled){background:var(--coral);color:var(--deep)}
+@media (max-width:420px){#tabs button{font-size:17px!important;padding:12px 5px!important}#lhead{gap:2px!important}#tabs{gap:0!important}}
+@media (max-height:500px){#talk{justify-content:flex-end;align-items:stretch}#talk>div{max-width:60%;max-height:none;border-radius:0;padding-right:calc(16px + var(--sr))}}
+</style>
+<div id="talk" hidden role="dialog" aria-label="Conversation"><div><div class="thead"><div id="tface"></div><div><h2 id="tname"></h2><p id="trole"></p></div></div><p id="ttext"></p><div id="topts"></div></div></div>
+
+<style>
+#ledger{position:absolute;inset:0;background:var(--wine);display:flex;flex-direction:column;padding:calc(12px + var(--st)) calc(16px + var(--sr)) 0 calc(16px + var(--sl))}
+#lhead{display:flex;align-items:center;gap:8px}#tabs{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none;touch-action:pan-x}#tabs button{flex:none;font:700 21px/1 "Grenze Gotisch",Grenze,serif;padding:12px 8px;min-height:44px;color:var(--soft);touch-action:pan-x}#tabs [aria-selected=true]{color:var(--bone);box-shadow:inset 0 -3px var(--coral)}
+#lclose{width:44px;height:44px;flex:none;background:var(--lift);border-radius:7px;font-size:24px;line-height:1}
+#lbody{flex:1;overflow-y:auto;touch-action:pan-y;padding:14px 0 calc(20px + var(--sb));max-width:760px;width:100%;margin:0 auto}#lbody.ismap{padding:0;margin:8px calc(-16px - var(--sr)) 0 calc(-16px - var(--sl));max-width:none;width:auto;overflow:hidden}
+#mapwrap{position:relative;width:100%;height:100%}#mapc{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#layers{position:absolute;left:12px;top:12px;display:flex;border-radius:7px;overflow:hidden;background:var(--wine)}#layers button{padding:0 13px;min-height:44px;font-weight:600;font-size:17px;color:var(--soft)}#layers [aria-pressed=true]{background:var(--coral);color:var(--deep)}
+#mapbtns{position:absolute;right:12px;top:12px;display:grid;gap:8px}#mapbtns button{width:46px;height:46px;background:var(--wine);border-radius:7px;display:grid;place-items:center}#mapbtns .ic{width:46%;height:46%}
+#mapcard{position:absolute;left:12px;right:12px;bottom:calc(12px + var(--sb));max-width:560px;margin:auto;background:var(--wine);border-radius:9px;padding:13px 14px;display:flex;gap:13px;align-items:center}#mapcard>div{flex:1}#mapcard h3{font-size:27px}#mapcard p{margin:5px 0 0;font-size:16px;line-height:1.25;color:var(--soft)}#mcb{flex:none;max-width:112px;min-height:52px;padding:6px 14px;border-radius:7px;background:#2fbf9f;color:#0c2a24;font-weight:600;font-size:17px;line-height:1.1}#mcb.off{background:var(--lift);color:var(--bone)}
+.note{color:var(--soft);font-size:17px;margin:10px 0}#lbody>h3{font-size:25px;margin:24px 0 8px}
+.nat{display:flex;gap:13px;padding:13px;margin-bottom:10px;background:var(--lift);border-radius:7px}.nat .face{flex:0 0 66px;height:73px;border-radius:6px;overflow:hidden;box-shadow:0 5px var(--n)}.nat .face svg{width:100%;height:100%;display:block}.nat h3,.end h3{font-size:25px}.nat p,.end p{margin:4px 0 0;font-size:16px;line-height:1.25}.nat .mood{color:#ffb795;font-size:18px}.facts{color:var(--soft)}.nat .spy{background:var(--wine);padding:8px 10px;border-radius:5px;margin-top:9px}
+.news{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--lift)}.news i{flex:0 0 50px;font-style:normal;color:var(--soft);font-size:15px}.news p{margin:0;font-size:17px;line-height:1.28}.news.omen p{color:#ffb795}
+.end{padding:12px 14px;background:var(--lift);border-radius:7px;margin-bottom:8px}.end.done{background:#1f5a4d}
+</style>
+<div id="ledger" hidden role="dialog" aria-label="Ledger"><div id="lhead"><div id="tabs"><button data-t="map">Map</button><button data-t="nations">Nations</button><button data-t="errands">Errands</button><button data-t="news">News</button><button data-t="endings">Endings</button></div><button id="lclose" aria-label="Close">×</button></div><div id="lbody"></div></div>
+
+<style>
+.cover{position:absolute;inset:0;display:flex;flex-direction:column;padding:calc(26px + var(--st)) calc(22px + var(--sr)) calc(24px + var(--sb)) calc(22px + var(--sl));overflow-y:auto;touch-action:pan-y}
+#title{background:linear-gradient(rgba(35,11,21,.5),transparent 34%,transparent 46%,rgba(35,11,21,.86))}
+.cover h1{font-size:clamp(62px,19vw,118px);line-height:.8;max-width:6em;text-shadow:0 3px 18px rgba(35,11,21,.55)}
+.lede{font-size:20px;line-height:1.25;max-width:24em;margin:16px 0;text-shadow:0 1px 8px var(--deep)}
+#start,#loading{margin-top:auto;width:100%;max-width:400px}
+#row{display:flex;gap:12px;align-items:flex-end;margin-bottom:14px}#row label{flex:1;font-size:16px}#row input{display:block;width:100%;height:46px;margin-top:4px;font:500 19px Grenze,serif;color:var(--bone);background:rgba(35,11,21,.8);border:0;border-bottom:3px solid var(--coral);padding:0 11px;border-radius:5px 5px 0 0;user-select:text;-webkit-user-select:text}
+#hues{display:flex;gap:7px;margin-top:4px}#hues button{width:38px;height:46px;border-radius:5px;background:linear-gradient(155deg,var(--a) 0 45%,var(--b) 45% 74%,var(--c) 74%)}#hues [aria-pressed=true]{box-shadow:0 0 0 3px var(--bone)}
+.big{display:block;width:100%;min-height:58px;padding:8px 16px;margin-top:10px;font:700 27px/1.05 "Grenze Gotisch",Grenze,serif;background:var(--coral);color:var(--deep);border-radius:7px}.big.quiet{background:rgba(75,31,46,.92);color:var(--bone);font-size:22px;min-height:50px}
+#load{font-size:20px;margin:0 0 9px}#barw{height:9px;background:rgba(35,11,21,.7);border-radius:5px;overflow:hidden}#bar{height:100%;width:4%;background:var(--coral)}
+#end{background:rgba(52,19,31,.9);justify-content:center;align-items:center}#end>div{max-width:540px}#end h1{font-size:clamp(52px,14vw,88px);line-height:.88}#etext{font-size:20px;line-height:1.4}#end{justify-content:safe center}#ebooklist{background:rgba(35,11,21,.6);padding:4px 14px 10px;border-radius:7px;margin-top:10px}#ebooklist .news{border-color:rgba(251,238,219,.15)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chips button{min-height:44px;padding:0 11px;border-radius:6px;background:var(--wine);box-shadow:inset 0 -4px var(--n);font-weight:600;font-size:16px;touch-action:pan-y}.chips [aria-pressed=true]{background:var(--n);color:#1d0a12}
+#efacts{color:var(--soft)}
+@media (max-height:500px){.cover{padding-top:calc(14px + var(--st));padding-bottom:calc(12px + var(--sb))}#title h1{font-size:58px}.lede{margin:8px 0;font-size:17px}#row{margin-bottom:6px}.big{margin-top:6px;min-height:46px}}
+</style>
+<div id="title" class="cover"><h1>The Fifth Banner</h1><p class="lede">You can beat any one nation, and even two. Never let them find out what five could do.</p>
+  <div id="loading"><p id="load">Waking the mountain</p><div id="barw"><div id="bar"></div></div></div>
+  <div id="start" hidden><div id="row"><label for="dname">Your name<input id="dname" maxlength="24" value="Vermathrax" autocomplete="off" spellcheck="false"></label><div><span id="hname">Cinder red</span><div id="hues"></div></div></div>
+    <button class="big" id="cont" hidden></button><button class="big" id="begin">Wake up</button></div></div>
+<div id="end" class="cover" hidden role="dialog" aria-label="Ending"><div><h1 id="ename"></h1><p id="etext"></p><p id="efacts"></p><button class="big quiet" id="ebooks" hidden>Open the books: who really sent the thieves</button><div id="ebooklist" hidden></div><button class="big" id="ego"></button><button class="big quiet" id="ehome">Return to the title</button></div></div>
+<div id="fade"></div>
+
+<script src="./vendor/three.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/story.js"></script>
+<script src="js/world.js"></script>
+<script src="js/life.js"></script>
+<script src="js/farms.js"></script>
+<script src="js/dragon.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/armies.js"></script>
+<script src="js/raids.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/mapview.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>

@@ -6,6 +6,20 @@ export function stickDeadzone(x,y,deadzone=.10){
   return {x:x/length*magnitude,y:y/length*magnitude};
 }
 
+// The dragon looks along +Z; screen-right in the chase camera is world -X.
+// Convert horizontal input once here, keeping the on-screen knobs and vertical axes unchanged.
+export function readFlightControls(state){
+  const k=state.keys;
+  const horizontal=v=>-clamp(v)||0;
+  return {
+    forward:clamp(-state.move.y+(k.has('KeyW')?1:0)-(k.has('KeyS')?1:0)),
+    bank:horizontal(state.move.x+(k.has('KeyD')?1:0)-(k.has('KeyA')?1:0)),
+    steer:horizontal(state.look.x+state.mouse.x+(k.has('ArrowRight')?1:0)-(k.has('ArrowLeft')?1:0)),
+    aim:clamp(-state.look.y-state.mouse.y+(k.has('ArrowUp')?1:0)-(k.has('ArrowDown')?1:0)),
+    fire:state.fire||k.has('KeyF')
+  };
+}
+
 export function createInput(canvas){
   const state={move:{x:0,y:0},look:{x:0,y:0},mouse:{x:0,y:0},keys:new Set(),fire:false};
   const actions={},resetters=[];
@@ -45,15 +59,6 @@ export function createInput(canvas){
   function reset(){state.keys.clear();for(const fn of resetters)fn();resetMouse();}
   window.addEventListener('blur',reset);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
-  function read(){
-    const k=state.keys;
-    return {
-      forward:clamp(-state.move.y+(k.has('KeyW')?1:0)-(k.has('KeyS')?1:0)),
-      bank:clamp(state.move.x+(k.has('KeyD')?1:0)-(k.has('KeyA')?1:0)),
-      steer:clamp(state.look.x+state.mouse.x+(k.has('ArrowRight')?1:0)-(k.has('ArrowLeft')?1:0)),
-      aim:clamp(-state.look.y-state.mouse.y+(k.has('ArrowUp')?1:0)-(k.has('ArrowDown')?1:0)),
-      fire:state.fire||k.has('KeyF')
-    };
-  }
+  const read=()=>readFlightControls(state);
   return {read,actions,reset};
 }

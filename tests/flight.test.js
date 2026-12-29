@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFlight,restoreFlight,stepFlight,aimPose,chooseAimTarget,groundRange,rayPoint } from '../src/flight.js';
-import { stickDeadzone } from '../src/input.js';
+import { stickDeadzone,readFlightControls } from '../src/input.js';
 
 const flat=()=>0;
 const neutral={forward:0,bank:0,steer:0,aim:0};
@@ -73,4 +73,25 @@ test('joysticks have a centred radial deadzone and bounded diagonals',()=>{
   assert.deepEqual(stickDeadzone(.04,.04),{x:0,y:0});
   const s=stickDeadzone(2,2);close(Math.hypot(s.x,s.y),1);
   assert.ok(stickDeadzone(.4,0).x>0);
+});
+
+
+test('both stick directions agree with chase-camera left/right without flipping vertical input',()=>{
+  for(const sign of [-1,1]){
+    const input={move:{x:sign*.6,y:-.5},look:{x:sign*.7,y:-.4},mouse:{x:0,y:0},keys:new Set(),fire:false};
+    const c=readFlightControls(input);
+    close(c.bank,-sign*.6);close(c.steer,-sign*.7);
+    close(c.forward,.5);close(c.aim,.4);
+    const p=createFlight(0,0,40);step(p,c,.1);
+    assert.equal(Math.sign(p.yaw),-sign);
+    assert.equal(Math.sign(p.aimYaw),-sign);
+    assert.equal(Math.sign(p.bank),sign);
+    assert.equal(Math.sign(p.x),-sign);
+  }
+});
+
+test('desktop horizontal directions use the same screen-space convention',()=>{
+  const input={move:{x:0,y:0},look:{x:0,y:0},mouse:{x:.2,y:-.3},keys:new Set(['KeyD','ArrowRight','KeyW']),fire:false};
+  const c=readFlightControls(input);
+  assert.equal(c.bank,-1);assert.equal(c.steer,-1);assert.equal(c.forward,1);close(c.aim,.3);
 });
